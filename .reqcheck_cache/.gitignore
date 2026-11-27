@@ -9,3 +9,4 @@ venv/
 
 # Кэш ответов модели
 .cache/
+.reqcheck_cache/
