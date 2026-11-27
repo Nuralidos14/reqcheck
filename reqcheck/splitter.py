@@ -27,7 +27,7 @@ ID_LINE_RE = re.compile(
 )
 
 MODAL_RE = re.compile(
-    r"(?<![а-яё])(долж(?:ен|на|но|ны)|обязан\w*|необходимо|требуется|следует|может|могут|"
+    r"(?<![а-яё])(долж(?:ен|на|но|ны)|обязан\w*|необходимо|можно|нельзя|требуется|следует|может|могут|"
     r"позволя\w*|обеспечива\w*|предусм\w*|поддержива\w*)(?![а-яё])",
     re.IGNORECASE,
 )
@@ -87,6 +87,22 @@ def split_requirements(lines: list[Line]) -> list[Requirement]:
 
         title = _heading_title(raw)
         m = ID_LINE_RE.match(raw)
+
+        # заголовок без номера (часто в PDF): короткая строка с заглавной буквы, без точки в конце,
+        # без модальных слов, и предыдущая мысль закончена
+        if not title and not m:
+            s = raw.strip()
+            prev_done = current is None or current.last_text.rstrip().rstrip("*_").endswith(TERMINATORS)
+            if (
+                prev_done
+                and len(s.split()) <= 6
+                and len(s) <= 60
+                and s[:1].isupper()
+                and not s.endswith(TERMINATORS + (",",))
+                and not MODAL_RE.search(s)
+                and "|" not in s
+            ):
+                title = _clean(s)
 
         # многоуровневый номер без модального слова — это заголовок пункта, а не требование
         if m and re.fullmatch(NUMERIC_ID, m.group("id")) and not MODAL_RE.search(m.group("rest")):
